@@ -13,15 +13,14 @@ echo "=========================================="
 echo ""
 echo "[1/7] Checking project directory..."
 
-if [ ! -f "go.mod" ] || [ ! -f "Makefile" ]; then
+if [[ ! -f "go.mod" || ! -f "Makefile" ]]; then
     echo "ERROR: This script must be run from the Gitea project root."
-    echo "Please run:"
-    echo "cd /path/to/gitea"
+    echo "Please run it from the directory containing go.mod and Makefile."
     exit 1
 fi
 
-echo "Project directory verified:"
-pwd
+echo "✓ Correct Gitea project directory"
+echo "Project directory: $(pwd)"
 
 
 # --------------------------------------------------
@@ -45,22 +44,29 @@ check_command go
 check_command node
 check_command pnpm
 check_command make
-
-echo ""
-echo "Dependency versions:"
-echo "Git:  $(git --version)"
-echo "Go:   $(go version)"
-echo "Node: $(node -v)"
-echo "pnpm: $(pnpm -v)"
-echo "Make: $(make --version | head -n 1)"
+check_command lsof
 
 
 # --------------------------------------------------
-# 3. Build Gitea
+# 3. Display dependency versions
 # --------------------------------------------------
 
 echo ""
-echo "[3/7] Building Gitea..."
+echo "[3/7] Checking dependency versions..."
+
+echo "Git:   $(git --version)"
+echo "Go:    $(go version)"
+echo "Node:  $(node --version)"
+echo "pnpm:  $(pnpm --version)"
+echo "Make:  $(make --version | head -n 1)"
+
+
+# --------------------------------------------------
+# 4. Build Gitea from source
+# --------------------------------------------------
+
+echo ""
+echo "[4/7] Building Gitea from source..."
 
 if make build; then
     echo "✓ Gitea build completed successfully."
@@ -71,33 +77,35 @@ fi
 
 
 # --------------------------------------------------
-# 4. Verify Gitea binary
+# 5. Verify Gitea binary
 # --------------------------------------------------
 
 echo ""
-echo "[4/7] Checking Gitea binary..."
+echo "[5/7] Verifying Gitea binary..."
 
-if [ -f "./gitea" ] && [ -x "./gitea" ]; then
+if [[ -f "./gitea" && -x "./gitea" ]]; then
     echo "✓ Gitea binary created successfully."
     ls -lh ./gitea
 else
-    echo "ERROR: Gitea binary was not created."
+    echo "ERROR: Gitea binary was not created successfully."
     exit 1
 fi
 
 
 # --------------------------------------------------
-# 5. Check port 3000
+# 6. Check port 3000
 # --------------------------------------------------
 
 echo ""
-echo "[5/7] Checking port 3000..."
+echo "[6/7] Checking port 3000..."
 
 if lsof -iTCP:3000 -sTCP:LISTEN >/dev/null 2>&1; then
     echo "ERROR: Port 3000 is already in use."
     echo ""
     echo "Process using port 3000:"
     lsof -iTCP:3000 -sTCP:LISTEN
+    echo ""
+    echo "Please stop the process using port 3000 and run the script again."
     exit 1
 else
     echo "✓ Port 3000 is available."
@@ -105,23 +113,20 @@ fi
 
 
 # --------------------------------------------------
-# 6. Display local URL
-# --------------------------------------------------
-
-echo ""
-echo "[6/7] Gitea will be available at:"
-echo "http://localhost:3000"
-
-
-# --------------------------------------------------
 # 7. Start Gitea
 # --------------------------------------------------
 
 echo ""
-echo "[7/7] Starting Gitea..."
+echo "[7/7] Starting Gitea web server..."
+
 echo ""
 echo "=========================================="
-echo " Gitea server starting..."
-echo " URL: http://localhost:3000"
+echo "      Gitea server starting..."
 echo "=========================================="
 echo ""
+echo "Local URL: http://localhost:3000"
+echo ""
+echo "Press Ctrl+C to stop the Gitea server."
+echo ""
+
+exec ./gitea web
